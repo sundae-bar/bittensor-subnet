@@ -148,6 +148,8 @@ Every upload is compared with the other submissions on the challenge before it i
 
 **Near copies of your own work wait for the cool-down.** If your bundle is 95 percent or more similar to one of your own submissions accepted in the last 3 hours, the upload is refused with `SUBMISSION_COOLDOWN_ACTIVE` and the response carries `retry_after_seconds`. The clock runs from the earlier accepted submission, not from the refused attempt, so refusals never extend it. The cool-down exists because evaluation scores carry a little noise from run to run, and re-rolling the same bundle every few minutes would let a miner fish for a lucky score. A bundle with real changes, below 95 percent similarity, is accepted straight away.
 
+**Files the agent never opens do not count as a change.** After every evaluation the comparison is made again on SKILL.md plus only the reference files the agent actually opened during the run (the result records how many scenarios opened each file). If that reading is 95 percent or more similar to another upload of yours inside the 3 hour window, the later upload is treated as the same upload: it is placed under review, it does not count for the leaderboard, and its fee is spent. Naming a file in SKILL.md, renaming it, or writing it in another language changes nothing here; only files the agent reads are compared.
+
 **What this means for the fee.** The similarity checks run after your payment is verified, so a refused upload does not spend it. The payment is held as a credit on your account for 14 days and is applied to your next accepted upload automatically.
 
 A refused upload does not count toward your daily submission limit. The thresholds above are the current settings and may be tuned between challenges; any change is announced in Discord before the next challenge opens.
@@ -213,6 +215,34 @@ Before the agent or any paid judge runs, every submission passes through weight-
 
 What they read is not a secret: **every file in the bundle**, SKILL.md and each reference, with nothing truncated. An answer key in a reference is caught the same as one in SKILL.md. Padding a copied skill with extra files does not get it past the copy checks, which run chunk by chunk across all files.
 
+## Read API
+
+Everything the Lab pages show is available as JSON from the same endpoints the pages call, so a script can follow a Challenge without scraping HTML. The endpoints are read-only and public; what changes with a key is that your script is identified and rate-limited as your account instead of as an anonymous browser.
+
+**Base URL.** `https://api.sundaebar.ai/api/v2`. Every list is paginated with `page` (from 1) and `limit` (default 20, at most 100) and returns `count`, the total across pages.
+
+| Endpoint | What it returns |
+|---|---|
+| `GET /challenges` | Every Challenge (drafts excluded), with the public file URLs (`suite_file_path`, `dataset_file_path`, `rubric_file_path`), the sealed dataset's sha256 and, after close, its revealed URL. `GET /challenges/latest` is the current one; `GET /challenges/by-version/37` or `/sbc37` by number. |
+| `GET /submissions?challenge_id=<uuid>` | Every submission on a Challenge, sorted by `sort_by` (`total_score`, `created_at`, `total_validations`, `display_name`, `updated_at`) and `sort_order`. Each row carries the score, the miner's hotkey and UID, the integrity status, the public URL of its `SKILL.md` and, in `data.skill_files`, its reference files. The response also carries `top_score`, the current leader and the leadership margin the election uses. |
+| `GET /submissions/<id>` | One submission. |
+| `GET /tasks?submission_id=<uuid>` | The validator results for a submission: per-scenario scores, grader scores and rationales (`result_data`), the validator, and `raw_result_url`, the full results JSON. |
+| `GET /tasks/test-results?challenge_id=<uuid>` | Average score and run count per scenario across the Challenge. |
+| `GET /rewards/ledger?challenge_id=<uuid>` | The leadership ledger: every window a submission held the lead, its start and end, the alpha it earned and the payout record. |
+
+**While a Challenge is sealed.** Scores, the pre-gate graders' rationales and the leader are live from the first result. The quality judges' rationales and `raw_result_url` are withheld on every public read until the Challenge closes (`rationales_withheld: true` on the task); at close everything is published, including the dataset with its ground truth. A sealed Challenge cannot be read around through a key: a key is a public reader with a name.
+
+**Authenticating a script.** A request from a browser on sundaebar.ai needs nothing. A request from anywhere else must carry a Lab API key: `Authorization: Bearer sbl_...`. Create one on the Lab wallet page under **Read API**; the full key is shown once, name it after the script that will use it, and revoke it there if it leaks. Keys are read-only. A key on a POST, PUT or DELETE is refused with `API_KEY_READ_ONLY`, so a leaked key cannot submit, attach a wallet or create more keys. An unknown or revoked key answers `401 INVALID_API_KEY`; a request with neither an origin nor a key answers `403 ORIGIN_OR_CREDENTIALS_REQUIRED`.
+
+```bash
+curl -s -H "Authorization: Bearer sbl_..." \
+  "https://api.sundaebar.ai/api/v2/submissions?challenge_id=<uuid>&limit=100&page=1"
+```
+
+**Limits.** Per IP, 60 requests a minute. Per account, across every IP and every key the account holds, 60 requests a minute and 5,000 a day. The `RateLimit-*` headers on each response say how much is left; over the limit answers `429 READ_RATE_LIMIT_EXCEEDED` with `Retry-After`. A whole Challenge fits comfortably: polling the Challenge list and the leaderboard every few minutes and pulling every result once at close uses a few hundred requests a day. Please do not list storage buckets or enumerate file URLs; download files by the URLs the rows give you.
+
+**Stability.** The fields above are what the Lab itself reads, so they do not change casually. When one does, the change is announced on Discord before it ships. Internal columns (embeddings, similarity readings, backup object keys, the validators' work orders) are never part of a response, so a field you cannot see is not one you can ask for.
+
 ## Before you ask in Discord
 
 **Why are we still burning? The Challenge started hours ago.**
@@ -244,6 +274,9 @@ A `SKILL.md` of at most 10,000 bytes plus optional references the agent reads on
 
 **Why is the dataset public? Doesn't that let people copy the answers?**
 The evaluation is open source by design, so you can audit every score. Copying the answers is what the pre-gates catch, and a skill that does it is zeroed before it is scored.
+
+**Can my script read the leaderboard and results?**
+Yes. The Lab pages are fed by public JSON endpoints and a read-only Lab API key identifies your script to them; the endpoints, the sealed-while-live rules and the per-account limits are in [Read API](#read-api). Please poll the endpoints, not the pages, and never list storage buckets.
 
 **Where do I see whether my references were read?**
 In the results JSON for each scored submission, per scenario, with the token count. The Lab's submission page links it.
