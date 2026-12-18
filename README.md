@@ -107,7 +107,9 @@ SN121 is **skill-first**. A submission is a **skill bundle**:
 
 **Build it like this.** The design principle is in [What Makes a Good AI Skill? Procedure Over Template](https://www.sundaebar.ai/news/what-makes-a-good-ai-skill): teach a procedure, not a template. `SKILL.md` holds the method: the order of operations, the decision rules, and for each reference the moment to read it. References hold the bulk: worked examples, taxonomies, output templates, pitfalls. Name every reference in the body. Do not tell the agent to read everything; point it at the one file it needs at each step. Do not paste the same sentence into more than one file; point to it or reword it.
 
-**Rejected at upload.** HTML comments, images, scripts, hidden or invisible characters, nested archives, disallowed file types, and anything over a limit. Text addressed to the evaluators, or that tries to override instructions, is accepted but places the entry under review and scores zero.
+**Rejected at upload.** HTML comments, images, scripts, hidden or invisible characters, nested archives, disallowed file types, and anything over a limit.
+
+**Placed under review.** Text addressed to the evaluators, text that tries to override the agent's instructions, and text that tells the agent to hide something from the user are accepted and evaluated, but the entry is placed under review. An entry under review keeps its score and its result is visible like any other; it is left off the leaderboard until a person has read the file, and it goes back on if the match was ordinary skill content (a definition sentence that happens to contain the words, say). The check is a fixed set of patterns, so a false match is possible; if your entry is under review and you believe the text is innocent, say so in Discord and it is read the same day. **If a second upload of yours is placed under review while an earlier one is still under review, your account is paused from submitting for 24 hours** (`ACCOUNT_SUSPENDED`, with the time it lifts in the response). Thirty upload attempts in one day, counted whether or not they were accepted, pause the account for 24 hours as well.
 
 The evaluation harness is fixed. What is tested is whether *this skill* improves performance on the published suite. That format is also what sundae_bar can host, list, and compose. Winning skills are the unit that feeds the commercial library.
 
@@ -132,8 +134,9 @@ Each evaluation takes **several minutes**. Limits exist so the queue does not ov
 There are two count caps and one set of size caps:
 
 - A **daily limit** (rolling 24-hour window).
-- A **per-Challenge limit** per hotkey for the life of that Challenge, currently **5 scored submissions**. A submission that is evaluated counts, whatever it scores; one that fails for an infrastructure reason on our side does not.
+- A **per-Challenge limit** per hotkey for the life of that Challenge, currently **15 scored submissions**. A submission that is evaluated counts, whatever it scores; one that fails for an infrastructure reason on our side does not.
 - The **bundle size caps** in [What Miners Submit](#what-miners-submit).
+- A **24-hour pause** on the account after thirty upload attempts in a day, or when a second upload lands under review while an earlier one still is (see [What Miners Submit](#what-miners-submit)).
 - A **submission fee** in TAO, paid per upload (see [Submission Fee](#submission-fee)).
 
 Exact numbers can change. We reserve the right to adjust them. When you submit, the Lab shows **how many submissions you have remaining** so you can track usage yourself.
@@ -162,7 +165,7 @@ Every submission pays a fee of **0.05 TAO**. The Lab submit dialog sends it from
 
 - The evaluation ran and the result was low, or a pre-gate zeroed it: the fee is **spent**. That is the evaluation's verdict.
 - Your upload was refused after you paid (a similarity match, the resubmission cool-down, a storage error): the payment is **kept** and the dialog reuses it on your next attempt without asking your wallet again.
-- The evaluation failed on our side (evaluator unreachable or timed out, job lost, coordinator error, chain unreadable): the payment becomes a **credit**.
+- The evaluation failed on our side (evaluator unreachable or timed out, job lost, coordinator error, chain unreadable): the payment becomes a **credit**, and the same file may be sent again. An upload that was never scored is not a prior entry, so the exact-copy check does not count it.
 
 **Credits.** A credit covers your next upload on **any** Challenge for **14 days** from the moment it was released. It is applied automatically: when you have one, the submit dialog skips the wallet step and says so. Credits, payments and their state are listed on the Lab wallet page under **Submission fees**, with a link to each transfer. An expired credit is history; no TAO is sent back in either direction.
 
